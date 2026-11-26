@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Saldo+ — teste do assistente</title>
+  <style>
+    :root {
+      --azul: #002364;
+      --verde: #11B2A8;
+      --laranja: #F08105;
+      --rosa: #E72486;
+      --preto: #1C1C1C;
+      --cinza: #F1F1F1;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      color: var(--preto);
+      background: var(--cinza);
+    }
+
+    /* topo */
+    .topo {
+      background: #fff;
+      border-bottom: 1px solid #e3e6ec;
+      position: sticky; top: 0; z-index: 10;
+    }
+    .topo-conteudo {
+      max-width: 1100px; margin: 0 auto; padding: 14px 24px;
+      display: flex; align-items: center; gap: 32px;
+    }
+    .marca { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--azul); }
+    .marca-icone {
+      width: 40px; height: 40px; border-radius: 12px; background: var(--azul); color: #fff;
+      display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 17px;
+    }
+    .marca-nome { font-weight: 800; font-size: 22px; letter-spacing: -.3px; }
+    .marca-nome span { color: var(--verde); }
+    .menu { display: flex; gap: 6px; flex: 1; }
+    .menu a {
+      text-decoration: none; color: #4a5263; font-weight: 600; font-size: 15px;
+      padding: 8px 14px; border-radius: 8px;
+    }
+    .menu a.ativo { background: rgba(17,178,168,.12); color: var(--azul); }
+    .usuario {
+      width: 38px; height: 38px; border-radius: 50%; background: var(--laranja); color: #fff;
+      display: flex; align-items: center; justify-content: center; font-weight: 700;
+    }
+    .faixa { display: flex; height: 4px; }
+    .faixa span { flex: 1; }
+
+    /* destaque */
+    .destaque { background: var(--azul); color: #fff; }
+    .destaque-conteudo { max-width: 1100px; margin: 0 auto; padding: 40px 24px 48px; }
+    .destaque h1 { margin: 0 0 8px; font-size: 32px; letter-spacing: -.5px; }
+    .destaque p { margin: 0; font-size: 17px; opacity: .85; max-width: 560px; line-height: 1.5; }
+    .resumo { display: flex; gap: 16px; margin-top: 28px; flex-wrap: wrap; }
+    .resumo div {
+      background: rgba(255,255,255,.1); border-radius: 12px; padding: 14px 20px; min-width: 150px;
+    }
+    .resumo strong { display: block; font-size: 26px; }
+    .resumo span { font-size: 13px; opacity: .8; }
+
+    /* cursos */
+    main { max-width: 1100px; margin: -24px auto 0; padding: 0 24px 60px; }
+    .cursos { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px; }
+    .curso {
+      background: #fff; border-radius: 16px; overflow: hidden;
+      box-shadow: 0 4px 16px rgba(0,35,100,.08);
+      display: flex; flex-direction: column;
+    }
+    .curso-capa { height: 96px; display: flex; align-items: flex-end; padding: 14px 16px; color: #fff; font-weight: 700; font-size: 13px; }
+    .curso-corpo { padding: 16px; flex: 1; display: flex; flex-direction: column; gap: 10px; }
+    .curso h3 { margin: 0; font-size: 17px; color: var(--azul); }
+    .curso p { margin: 0; font-size: 14px; color: #5b6170; line-height: 1.45; }
+    .progresso { height: 8px; background: var(--cinza); border-radius: 99px; overflow: hidden; margin-top: auto; }
+    .progresso span { display: block; height: 100%; border-radius: 99px; }
+    .progresso-texto { font-size: 12.5px; color: #5b6170; }
+    .curso button {
+      border: 0; border-radius: 10px; padding: 10px; font-weight: 700; font-size: 14px; cursor: pointer;
+      background: var(--azul); color: #fff;
+    }
+
+    /* painel de teste */
+    .teste {
+      margin-top: 36px; background: #fff; border-radius: 16px; padding: 20px 24px;
+      border-left: 5px solid var(--verde);
+    }
+    .teste h2 { margin: 0 0 10px; font-size: 18px; color: var(--azul); }
+    .teste ol { margin: 0; padding-left: 20px; line-height: 1.8; font-size: 15px; }
+    .teste code { background: var(--cinza); padding: 2px 7px; border-radius: 6px; font-size: 13.5px; }
+    .teste-links { margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap; }
+    .teste-links a {
+      text-decoration: none; font-weight: 600; font-size: 14px; padding: 8px 14px; border-radius: 8px;
+      border: 2px solid var(--azul); color: var(--azul);
+    }
+    .aviso-rota {
+      display: none; margin-top: 14px; padding: 12px 14px; border-radius: 10px;
+      background: rgba(240,129,5,.12); color: #7a4100; font-size: 14px; font-weight: 600;
+    }
+
+    @media (max-width: 700px) {
+      .menu { display: none; }
+      .destaque h1 { font-size: 26px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topo">
+    <div class="topo-conteudo">
+      <a class="marca" href="#/courses/courses-new">
+        <span class="marca-icone">S+</span>
+        <span class="marca-nome">Saldo<span>+</span></span>
+      </a>
+      <nav class="menu">
+        <a class="ativo" href="#/courses/courses-new">Cursos</a>
+        <a href="#/outra-pagina">Turmas</a>
+        <a href="#/outra-pagina">Relatórios</a>
+        <a href="#/outra-pagina">Materiais</a>
+      </nav>
+      <div class="usuario" aria-label="Usuário">MC</div>
+    </div>
+    <div class="faixa" aria-hidden="true">
+      <span style="background:var(--azul)"></span>
+      <span style="background:var(--verde)"></span>
+      <span style="background:var(--laranja)"></span>
+      <span style="background:var(--rosa)"></span>
+    </div>
+  </header>
+
+  <section class="destaque">
+    <div class="destaque-conteudo">
+      <h1>Meus cursos</h1>
+      <p>Acompanhe o andamento das trilhas de educação financeira das suas turmas.</p>
+      <div class="resumo">
+        <div><strong>4</strong><span>cursos ativos</span></div>
+        <div><strong>128</strong><span>alunos</span></div>
+        <div><strong>67%</strong><span>conclusão média</span></div>
+      </div>
+    </div>
+  </section>
+
+  <main>
+    <div class="cursos">
+      <article class="curso">
+        <div class="curso-capa" style="background:var(--verde)">Módulo 1</div>
+        <div class="curso-corpo">
+          <h3>Primeiros passos com dinheiro</h3>
+          <p>Receitas, despesas e como montar o primeiro orçamento.</p>
+          <div class="progresso"><span style="width:85%;background:var(--verde)"></span></div>
+          <span class="progresso-texto">85% concluído</span>
+          <button type="button">Continuar</button>
+        </div>
+      </article>
+      <article class="curso">
+        <div class="curso-capa" style="background:var(--laranja)">Módulo 2</div>
+        <div class="curso-corpo">
+          <h3>Poupar e planejar</h3>
+          <p>Metas, reserva de emergência e escolhas de consumo.</p>
+          <div class="progresso"><span style="width:60%;background:var(--laranja)"></span></div>
+          <span class="progresso-texto">60% concluído</span>
+          <button type="button">Continuar</button>
+        </div>
+      </article>
+      <article class="curso">
+        <div class="curso-capa" style="background:var(--rosa)">Módulo 3</div>
+        <div class="curso-corpo">
+          <h3>Crédito e endividamento</h3>
+          <p>Juros, cartão de crédito e como evitar dívidas.</p>
+          <div class="progresso"><span style="width:35%;background:var(--rosa)"></span></div>
+          <span class="progresso-texto">35% concluído</span>
+          <button type="button">Continuar</button>
+        </div>
+      </article>
+      <article class="curso">
+        <div class="curso-capa" style="background:var(--azul)">Módulo 4</div>
+        <div class="curso-corpo">
+          <h3>Investir no futuro</h3>
+          <p>Conceitos básicos de investimento e projeto de vida.</p>
+          <div class="progresso"><span style="width:10%;background:var(--azul)"></span></div>
+          <span class="progresso-texto">10% concluído</span>
+          <button type="button">Começar</button>
+        </div>
+      </article>
+    </div>
+
+    <section class="teste">
+      <h2>Como testar o assistente</h2>
+      <ol>
+        <li>Clique na <strong>bolinha azul</strong> no canto inferior direito.</li>
+        <li>Mande uma pergunta qualquer: chega uma resposta de exemplo (modo demonstração, sem gastar créditos).</li>
+        <li>Mande <code>quero falar com um atendente</code>: aparece o botão do WhatsApp.</li>
+        <li>Aperte <strong>F5</strong>: a conversa continua lá.</li>
+        <li>No celular: <strong>F12</strong> → <strong>Ctrl+Shift+M</strong> e recarregue.</li>
+      </ol>
+      <div class="teste-links">
+        <a href="#/courses/courses-new">Ir para Cursos (assistente aparece)</a>
+        <a href="#/outra-pagina">Ir para outra página (assistente some)</a>
+      </div>
+      <div class="aviso-rota" id="aviso-rota">
+        Você está fora da página de Cursos, por isso a bolinha sumiu. Clique em "Ir para Cursos" para ela voltar.
+      </div>
+    </section>
+  </main>
+
+  <script>
+    if (!location.hash) location.hash = '#/courses/courses-new';
+    function atualizarAviso() {
+      var fora = location.hash.indexOf('#/courses/courses-new') !== 0;
+      document.getElementById('aviso-rota').style.display = fora ? 'block' : 'none';
+      document.querySelectorAll('.menu a').forEach(function (a, i) {
+        a.classList.toggle('ativo', fora ? i === 1 : i === 0);
+      });
+    }
+    window.addEventListener('hashchange', atualizarAviso);
+    atualizarAviso();
+  </script>
+
+  <!--
+    Modo demonstração: não chama nenhuma API e não gasta créditos.
+    Para testar com a API local depois da Etapa 3, troque data-api por:
+      data-api="http://localhost:8000/api/v1/widget"
+    O número abaixo é FALSO (DDD 00), só para o botão do WhatsApp aparecer no teste.
+  -->
+  <script src="saldo-chat.js"
+          data-api="demo"
+          data-rotas="#/courses/courses-new"
+          data-whatsapp="550000000000"></script>
+</body>
+</html>
