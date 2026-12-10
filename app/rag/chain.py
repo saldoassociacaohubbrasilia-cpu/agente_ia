@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.models import Teacher
-from app.rag.prompts import SYSTEM_PROMPT
+from app.rag.prompts import MARCADOR_SUPORTE, SYSTEM_PROMPT, WIDGET_SYSTEM_PROMPT
 from app.rag.relatorios import gerar_relatorio_turma
 from app.rag.vectorstore import get_vectorstore
 from app.support.tickets import abrir_chamado
@@ -125,3 +125,49 @@ def answer_question(question: str, teacher: Teacher, db: Session) -> dict:
         "fontes": _format_fontes(docs),
         "chamado_id": chamados_abertos[0] if chamados_abertos else None,
     }
+
+
+def _texto_da_resposta(conteudo) -> str:
+    """Alguns modelos devolvem o conteúdo como lista de partes, não string."""
+    if isinstance(conteudo, str):
+        return conteudo
+    partes = []
+    for parte in conteudo or []:
+        if isinstance(parte, str):
+            partes.append(parte)
+        elif isinstance(parte, dict) and parte.get("type") == "text":
+            partes.append(parte.get("text", ""))
+    return "".join(partes)
+
+
+def responder_widget(pergunta: str) -> dict:
+    """
+    Resposta para o chat embutido na Ludos (visitante anônimo).
+
+    Diferente de `answer_question`: NÃO tem ferramentas (nada de abrir
+    chamado nem ler planilha de turma), porque quem pergunta não está
+    identificado. Só busca nos manuais e responde.
+    """
+    docs = get_vectorstore().similarity_search(pergunta, k=TOP_K)
+    contexto = _format_context(docs)
+
+    llm = ChatGoogleGenerativeAI(
+        model=settings.GEMINI_CHAT_MODEL, google_api_key=settings.GOOGLE_API_KEY, temperature=0.2, timeout=30
+    )
+    resposta = llm.invoke(
+        [
+            SystemMessage(content=WIDGET_SYSTEM_PROMPT),
+            HumanMessage(
+                content=f"Contexto (trechos dos manuais):\n\n{contexto}\n\n<pergunta>\n{pergunta}\n</pergunta>"
+            ),
+        ]
+    )
+    texto = _texto_da_resposta(resposta.content).strip()
+
+    precisa_suporte = MARCADOR_SUPORTE in texto or not docs
+    texto = texto.replace(MARCADOR_SUPORTE, "").strip()
+    if not texto:
+        texto = "Não consegui responder agora. Fale com o suporte, por favor."
+        precisa_suporte = True
+
+    return {"resposta": texto, "precisa_suporte": precisa_suporte}

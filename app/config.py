@@ -71,6 +71,11 @@ class Settings(BaseSettings):
     # carregada manualmente. Ex: https://saldo-backend.onrender.com
     SALDO_API_BASE_URL: str | None = None
 
+    # --- Chat embutido na Ludos (widget) ---
+    # Desligado por padrão: ainda não tem limite de mensagens por pessoa.
+    # Ligue só para teste local (WIDGET_HABILITADO=true no .env).
+    WIDGET_HABILITADO: bool = False
+
     @property
     def cors_origins_list(self) -> list[str]:
         return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
