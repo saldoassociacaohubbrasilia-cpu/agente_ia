@@ -5,3 +5,4 @@ __pycache__/
 *.db
 qdrant_storage_local/
 documentos/*.pdf
+postgres_data_local/

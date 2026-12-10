@@ -1,0 +1,20 @@
+# Nada de segredos, bancos locais ou arquivos pesados dentro da imagem.
+.env
+.env.*
+!.env.example
+.git
+.github
+.venv
+__pycache__
+*.pyc
+*.db
+documentos
+qdrant_storage_local
+postgres_data_local
+frontend
+widget
+tests
+infra
+SECURITY_REVIEW.md
+teste_openai.py
+README.md

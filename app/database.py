@@ -1,11 +1,10 @@
 """
 Engine do SQLAlchemy + sessão por request.
 
-Guarda só os dados de login dos professores. Por padrão usa SQLite (um
-arquivo só, zero configuração de servidor) — suficiente pra um punhado de
-professores. Se um dia quiserem centralizar num Postgres só (ex: o mesmo
-Supabase do Saldo+), basta trocar o DATABASE_URL no .env; nada no código
-muda.
+Localmente usa SQLite (um arquivo só, zero configuração). Em produção
+(Dokploy) usa PostgreSQL: basta o DATABASE_URL apontar para ele, por
+exemplo postgresql://usuario:senha@postgres:5432/assistente. As tabelas
+são criadas na primeira subida da API (app/main.py).
 """
 from collections.abc import Generator
 
@@ -16,10 +15,25 @@ from app.config import get_settings
 
 settings = get_settings()
 
-# check_same_thread só é necessário pro SQLite (o FastAPI atende requests em
-# threads diferentes); um Postgres/pg8000 não precisa disso.
-connect_args = {"check_same_thread": False} if settings.DATABASE_URL.startswith("sqlite") else {}
-engine = create_engine(settings.DATABASE_URL, connect_args=connect_args)
+
+def _normalizar_url(url: str) -> str:
+    # Alguns painéis entregam "postgres://", que o SQLAlchemy 2 não aceita.
+    if url.startswith("postgres://"):
+        return "postgresql://" + url[len("postgres://") :]
+    return url
+
+
+DATABASE_URL = _normalizar_url(settings.DATABASE_URL)
+
+if DATABASE_URL.startswith("sqlite"):
+    # check_same_thread só é necessário pro SQLite (o FastAPI atende
+    # requests em threads diferentes).
+    engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
+else:
+    # pool_pre_ping: testa a conexão antes de usar, para a API não quebrar
+    # depois que o PostgreSQL reinicia (num deploy ou atualização).
+    engine = create_engine(DATABASE_URL, pool_pre_ping=True, pool_recycle=1800)
+
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 
