@@ -16,12 +16,12 @@ import json
 
 import httpx
 import pandas as pd
-from langchain_google_genai import ChatGoogleGenerativeAI
 from sqlalchemy import desc
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.models import Planilha, Teacher
+from app.rag.llm import novo_modelo_chat
 
 settings = get_settings()
 
@@ -106,7 +106,7 @@ def gerar_relatorio_turma(db: Session, teacher: Teacher) -> str:
             "(scripts/upload_planilha.py) ou configurar a integração com a API."
         )
 
-    llm = ChatGoogleGenerativeAI(model=settings.GEMINI_CHAT_MODEL, google_api_key=settings.GOOGLE_API_KEY, temperature=0.2)
+    llm = novo_modelo_chat()
     mensagens = [
         ("system", RELATORIO_SYSTEM_PROMPT),
         (

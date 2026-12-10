@@ -35,19 +35,17 @@ class Settings(BaseSettings):
     # --- Banco vetorial (Qdrant rodando numa EC2 free tier na AWS) ---
     QDRANT_URL: str  # ex: http://SEU_IP_PUBLICO_EC2:6333
     QDRANT_API_KEY: str
-    QDRANT_COLLECTION_NAME: str = "materiais_pedagogicos"
+    # Coleção com embeddings da OpenAI (1536 dimensões). A coleção antiga,
+    # "materiais_pedagogicos", tem embeddings do Gemini e NÃO é compatível.
+    QDRANT_COLLECTION_NAME: str = "materiais_saldo_openai"
 
-    # --- Google Gemini (chat + embeddings — provedor único, por escolha sua) ---
-    GOOGLE_API_KEY: str
-    # "gemini-flash-latest" é um alias mantido pelo Google que sempre aponta
-    # pro modelo flash atual (tier gratuito, suporta tool calling — usado
-    # pra abrir chamado e gerar relatório). Usar o alias em vez de fixar uma
-    # versão evita quebrar quando o Google descontinua um modelo específico
-    # (já aconteceu com gemini-2.0-flash e gemini-2.5-flash neste projeto).
-    # Pra produção, se quiser mais previsibilidade, fixe uma versão
-    # conferindo antes em ai.google.dev/gemini-api/docs/models.
-    GEMINI_CHAT_MODEL: str = "gemini-flash-latest"
-    GEMINI_EMBEDDING_MODEL: str = "models/gemini-embedding-001"
+    # --- OpenAI API (chat + embeddings — provedor único) ---
+    # Use a API (platform.openai.com, pago por uso), não o ChatGPT.
+    # Crie a chave num projeto exclusivo do assistente, com limite de gasto.
+    OPENAI_API_KEY: str
+    OPENAI_CHAT_MODEL: str = "gpt-6-luna"
+    OPENAI_EMBEDDING_MODEL: str = "text-embedding-3-small"
+    OPENAI_TIMEOUT_SEGUNDOS: float = 30
 
     # --- CORS: de onde o frontend (ex: GitHub Pages) pode chamar a API ---
     CORS_ORIGINS: str = "http://localhost:5500"  # separe por vírgula se tiver mais de uma origem
@@ -75,6 +73,20 @@ class Settings(BaseSettings):
     # Desligado por padrão: ainda não tem limite de mensagens por pessoa.
     # Ligue só para teste local (WIDGET_HABILITADO=true no .env).
     WIDGET_HABILITADO: bool = False
+
+    # Limite de mensagens do widget. O por IP é folgado de propósito: uma
+    # escola inteira costuma sair para a internet pelo mesmo IP.
+    WIDGET_LIMITE_SESSAO_MINUTO: int = 6
+    WIDGET_LIMITE_SESSAO_DIA: int = 60
+    WIDGET_LIMITE_IP_MINUTO: int = 60
+    WIDGET_LIMITE_IP_DIA: int = 1_500
+    WIDGET_LIMITE_GLOBAL_DIA: int = 5_000  # disjuntor: acima disso, o widget manda para o suporte
+    WIDGET_BLOQUEIO_MINUTOS: int = 15  # após estourar o limite por minuto 3 vezes em 10 minutos
+
+    # true SÓ quando a API estiver atrás do Cloudflare E o servidor aceitar
+    # conexões apenas dos IPs do Cloudflare. Sem isso, qualquer pessoa forja
+    # o cabeçalho CF-Connecting-IP e escapa do limite por IP.
+    CONFIAR_CLOUDFLARE: bool = False
 
     @property
     def cors_origins_list(self) -> list[str]:

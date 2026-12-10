@@ -1,7 +1,7 @@
 """
 A cadeia de RAG + ferramentas.
 
-Fluxo: pergunta -> busca no Qdrant -> Gemini decide, com base no contexto e
+Fluxo: pergunta -> busca no Qdrant -> modelo da OpenAI decide, com base no contexto e
 no system prompt, se (a) responde direto usando os trechos recuperados,
 (b) chama a ferramenta de abrir chamado, porque é um problema real que
 precisa de acompanhamento humano, ou (c) chama a ferramenta de gerar
@@ -14,17 +14,15 @@ um "dublê" nos testes (ver tests/test_auth.py e tests/test_ferramentas.py).
 from langchain_core.documents import Document
 from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
 from langchain_core.tools import tool
-from langchain_google_genai import ChatGoogleGenerativeAI
 from sqlalchemy.orm import Session
 
-from app.config import get_settings
 from app.models import Teacher
+from app.rag.llm import novo_modelo_chat
 from app.rag.prompts import MARCADOR_SUPORTE, SYSTEM_PROMPT, WIDGET_SYSTEM_PROMPT
 from app.rag.relatorios import gerar_relatorio_turma
 from app.rag.vectorstore import get_vectorstore
+from app.seguranca.dados_pessoais import mascarar_dados_pessoais
 from app.support.tickets import abrir_chamado
-
-settings = get_settings()
 
 TOP_K = 4  # quantos trechos de documento buscar por pergunta
 MAX_RODADAS_DE_FERRAMENTA = 3  # trava de segurança: nunca deixa entrar num loop de chamada de ferramenta
@@ -56,6 +54,7 @@ def _format_fontes(docs: list[Document]) -> list[dict]:
 
 def answer_question(question: str, teacher: Teacher, db: Session) -> dict:
     """Ponto de entrada usado pelo router de /chat."""
+    question = mascarar_dados_pessoais(question)  # LGPD: nada de CPF, e-mail etc. para a IA
     vectorstore = get_vectorstore()
     docs = vectorstore.similarity_search(question, k=TOP_K)
     contexto = _format_context(docs)
@@ -92,7 +91,7 @@ def answer_question(question: str, teacher: Teacher, db: Session) -> dict:
 
     ferramentas = {"abrir_chamado_de_suporte": abrir_chamado_de_suporte, "gerar_relatorio": gerar_relatorio}
 
-    llm = ChatGoogleGenerativeAI(model=settings.GEMINI_CHAT_MODEL, google_api_key=settings.GOOGLE_API_KEY, temperature=0.2)
+    llm = novo_modelo_chat()
     llm_com_ferramentas = llm.bind_tools(list(ferramentas.values()))
 
     mensagens = [
@@ -148,12 +147,11 @@ def responder_widget(pergunta: str) -> dict:
     chamado nem ler planilha de turma), porque quem pergunta não está
     identificado. Só busca nos manuais e responde.
     """
+    pergunta = mascarar_dados_pessoais(pergunta)  # LGPD: nada de CPF, e-mail etc. para a IA
     docs = get_vectorstore().similarity_search(pergunta, k=TOP_K)
     contexto = _format_context(docs)
 
-    llm = ChatGoogleGenerativeAI(
-        model=settings.GEMINI_CHAT_MODEL, google_api_key=settings.GOOGLE_API_KEY, temperature=0.2, timeout=30
-    )
+    llm = novo_modelo_chat()
     resposta = llm.invoke(
         [
             SystemMessage(content=WIDGET_SYSTEM_PROMPT),

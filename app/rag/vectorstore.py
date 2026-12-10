@@ -8,7 +8,7 @@ que só você vai administrar, isso pesou bastante na escolha.
 """
 from functools import lru_cache
 
-from langchain_google_genai import GoogleGenerativeAIEmbeddings
+from langchain_openai import OpenAIEmbeddings
 from langchain_qdrant import QdrantVectorStore
 from qdrant_client import QdrantClient
 from qdrant_client.http.models import Distance, VectorParams
@@ -19,11 +19,15 @@ settings = get_settings()
 
 
 @lru_cache
-def get_embeddings() -> GoogleGenerativeAIEmbeddings:
-    # Mesmo provedor do chat (Gemini), só que fazendo texto -> vetor — não
+def get_embeddings() -> OpenAIEmbeddings:
+    # Mesmo provedor do chat (OpenAI), só que fazendo texto -> vetor — não
     # conversa com ninguém. Usado na ingestão dos PDFs e a cada pergunta,
     # pra achar os trechos mais parecidos antes de montar o prompt.
-    return GoogleGenerativeAIEmbeddings(model=settings.GEMINI_EMBEDDING_MODEL, google_api_key=settings.GOOGLE_API_KEY)
+    return OpenAIEmbeddings(
+        model=settings.OPENAI_EMBEDDING_MODEL,
+        api_key=settings.OPENAI_API_KEY,
+        timeout=settings.OPENAI_TIMEOUT_SEGUNDOS,
+    )
 
 
 @lru_cache

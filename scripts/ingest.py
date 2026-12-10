@@ -7,7 +7,11 @@ sempre que adicionar ou atualizar um manual pedagógico.
 
 Uso:
     cd caminho/do/projeto
-    python scripts/ingest.py --pasta ./documentos
+    python scripts/ingest.py --pasta ./documentos --recriar
+
+--recriar apaga a coleção e indexa tudo de novo. Use sempre que mudar,
+adicionar ou remover um manual: rodar sem ele numa coleção que já tem
+trechos duplicaria tudo, por isso o script se recusa.
 """
 import argparse
 import sys
@@ -19,16 +23,17 @@ sys.path.append(str(Path(__file__).resolve().parent.parent))
 from langchain_community.document_loaders import PyPDFLoader  # noqa: E402
 from langchain_text_splitters import RecursiveCharacterTextSplitter  # noqa: E402
 
-from app.rag.vectorstore import ensure_collection, get_embeddings, get_vectorstore  # noqa: E402
+from app.config import get_settings  # noqa: E402
+from app.rag.vectorstore import ensure_collection, get_embeddings, get_qdrant_client, get_vectorstore  # noqa: E402
 
 CHUNK_SIZE = 1000
 CHUNK_OVERLAP = 150
 
-# O tier gratuito do gemini-embedding-001 tem limite de tokens/minuto (TPM).
-# Mandar tudo de uma vez estoura esse limite (erro 429); por isso a
-# ingestão vai em lotes pequenos com pausa entre eles.
-LOTE_TAMANHO = 20
-PAUSA_ENTRE_LOTES_SEGUNDOS = 20
+# A API de embeddings da OpenAI tem limite de tokens por minuto, que é
+# baixo em contas novas. Lotes de 100 trechos com uma pausa curta ficam
+# folgados dentro dele.
+LOTE_TAMANHO = 100
+PAUSA_ENTRE_LOTES_SEGUNDOS = 2
 
 
 def carregar_pdfs(pasta: Path) -> list:
@@ -51,6 +56,7 @@ def carregar_pdfs(pasta: Path) -> list:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Ingestão de PDFs no banco vetorial.")
     parser.add_argument("--pasta", default="./documentos", help="pasta com os PDFs a ingerir")
+    parser.add_argument("--recriar", action="store_true", help="apaga a coleção e indexa tudo de novo")
     args = parser.parse_args()
 
     pasta = Path(args.pasta)
@@ -65,6 +71,19 @@ def main() -> None:
     splitter = RecursiveCharacterTextSplitter(chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP)
     pedacos = splitter.split_documents(documentos)
     print(f"{len(documentos)} páginas -> {len(pedacos)} pedaços de texto.")
+
+    nome_colecao = get_settings().QDRANT_COLLECTION_NAME
+    client = get_qdrant_client()
+    if client.collection_exists(nome_colecao):
+        if args.recriar:
+            print(f"Apagando a coleção '{nome_colecao}' para indexar do zero...")
+            client.delete_collection(nome_colecao)
+        elif client.count(nome_colecao).count > 0:
+            print(
+                f"A coleção '{nome_colecao}' já tem trechos. Rodar de novo duplicaria tudo.\n"
+                "Use --recriar para apagar e indexar do zero."
+            )
+            return
 
     embeddings = get_embeddings()
     vector_size = len(embeddings.embed_query("teste de dimensão do vetor"))

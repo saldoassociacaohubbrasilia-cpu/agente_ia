@@ -9,7 +9,7 @@ responde **só com base nesses documentos** e sempre cita a fonte.
 ```
 PDFs (manuais) --[scripts/ingest.py, roda 1x por atualização]--> Qdrant (AWS/EC2)
                                                                         │
-professor faz login (JWT) --> POST /chat --> busca no Qdrant --> Gemini responde
+professor faz login (JWT) --> POST /chat --> busca no Qdrant --> OpenAI responde
                                                                   citando a fonte
 ```
 
@@ -20,11 +20,11 @@ professor faz login (JWT) --> POST /chat --> busca no Qdrant --> Gemini responde
   pedaços de texto dos PDFs já convertidos em vetor (embedding).
 - **Orquestração**: [LangChain](https://python.langchain.com) — cuida da
   busca por similaridade no Qdrant e do encadeamento retriever → prompt → LLM.
-- **LLM**: Google Gemini (`gemini-flash-latest` por padrão), via `langchain-google-genai`.
-- **Embeddings**: também Gemini (`gemini-embedding-001`) — provedor único
+- **LLM**: OpenAI API (`gpt-6-luna` por padrão), via `langchain-openai`.
+- **Embeddings**: também OpenAI (`text-embedding-3-small`) — provedor único
   de propósito, pra simplificar cobrança/gestão de chave. Trocar de
-  provedor (chat ou embeddings) é mudar só `app/rag/chain.py`,
-  `app/rag/relatorios.py` e/ou `app/rag/vectorstore.py`.
+  provedor (chat ou embeddings) é mudar só `app/rag/llm.py` e/ou
+  `app/rag/vectorstore.py`.
 
 
 
@@ -45,7 +45,7 @@ teacher_ai_agent/
 │   │   └── schemas.py
 │   ├── rag/
 │   │   ├── vectorstore.py       # conexão com o Qdrant
-│   │   ├── chain.py             # busca + prompt + ferramentas + chamada ao Gemini
+│   │   ├── chain.py             # busca + prompt + ferramentas + chamada à OpenAI
 │   │   ├── relatorios.py        # relatório: API do Saldo+ ou última planilha
 │   │   └── prompts.py           # system prompt do agente
 │   ├── support/
@@ -88,7 +88,7 @@ copy .env.example .env
 
 Edite o `.env`: gere o `SECRET_KEY` com
 `python -c "import secrets; print(secrets.token_hex(32))"`, e preencha
-`GOOGLE_API_KEY` (gere em https://aistudio.google.com/apikey — deixe
+`OPENAI_API_KEY` (gere em https://platform.openai.com/api-keys — deixe
 `QDRANT_URL`/`QDRANT_API_KEY` como estão por enquanto — o passo 2 resolve
 isso pro teste local).
 
@@ -107,7 +107,7 @@ Coloque um PDF de teste em `documentos/` e rode:
 
 ```
 cd "C:\Users\Cliente\Desktop\teacher_ai_agent"
-python scripts/ingest.py --pasta ./documentos
+python scripts/ingest.py --pasta ./documentos --recriar
 ```
 
 Cadastre um professor de teste:
@@ -188,7 +188,7 @@ precisar mudar, crie `frontend/.env.local` com
 ## Abertura de chamado e relatório de turma
 
 Além de responder com base nos PDFs, o agente tem duas ferramentas que ele
-mesmo decide quando usar (tool calling nativo do Gemini — `app/rag/chain.py`):
+mesmo decide quando usar (tool calling nativo da OpenAI — `app/rag/chain.py`):
 
 - **`abrir_chamado_de_suporte`**: quando o professor relata um problema real
   (acesso, erro no sistema, reclamação) que precisa de alguém da equipe
@@ -285,18 +285,16 @@ frontend hospedado (senão o link do e-mail aponta pro `localhost`).
 ## Manutenção do dia a dia
 
 - **Adicionar/atualizar um manual**: coloque o PDF em `documentos/` e rode
-  `python scripts/ingest.py` de novo (aponta pro Qdrant da AWS). Se o
-  arquivo mudou de nome, o pedaço antigo fica órfão no Qdrant — pra um
-  projeto desse tamanho, o mais simples é aceitar isso por enquanto (não
-  atrapalha a qualidade da resposta) em vez de implementar deleção
-  seletiva.
+  `python scripts/ingest.py --pasta ./documentos --recriar`. O `--recriar`
+  apaga a coleção e indexa todos os PDFs da pasta do zero, então não
+  sobram trechos duplicados nem de manuais removidos. Sem ele, o script se
+  recusa a rodar numa coleção que já tem trechos.
 - **Cadastrar um professor novo**: `python scripts/create_teacher.py --usuario ... --nome "..."`.
 - **Custo esperado por mês** (depois do free tier acabar): EC2 t3.micro
-  (~US$7-8). O consumo do Gemini (embeddings + chat com `gemini-flash-latest`)
-  fica dentro do tier gratuito do Google AI Studio pra um uso do dia a dia
-  desse tamanho — vale confirmar os limites atuais em
-  https://ai.google.dev/pricing antes de escalar. Praticamente zero de
-  infraestrutura fixa.
+  (~US$7-8). O consumo da OpenAI fica em torno de US$ 0,40 a cada 1.000
+  perguntas com `gpt-6-luna` — confira os preços atuais em
+  https://openai.com/api/pricing e configure um limite mensal de gasto
+  no painel da OpenAI.
 
 ## Segurança — pontos de atenção
 
