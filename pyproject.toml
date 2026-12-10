@@ -1,0 +1,30 @@
+# Configuração das ferramentas de qualidade e segurança.
+# As mesmas regras rodam no GitHub Actions (.github/workflows/ci.yml)
+# e, se instalado, no pre-commit (.pre-commit-config.yaml).
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["frontend", "widget", "qdrant_storage_local", "postgres_data_local"]
+
+[tool.ruff.lint]
+# E/W: estilo, F: erros (variável não usada etc.), I: ordem dos imports, B: armadilhas comuns
+select = ["E", "F", "W", "I", "B"]
+
+[tool.ruff.lint.flake8-bugbear]
+# Depends(), File() etc. nos parâmetros é o jeito normal de escrever rotas no FastAPI
+extend-immutable-calls = ["fastapi.Depends", "fastapi.File", "fastapi.Form", "fastapi.Query"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.coverage.run]
+source = ["app"]
+
+[tool.coverage.report]
+show_missing = true
+fail_under = 75
+skip_empty = true
+
+[tool.bandit]
+exclude_dirs = ["tests", ".venv", "frontend"]

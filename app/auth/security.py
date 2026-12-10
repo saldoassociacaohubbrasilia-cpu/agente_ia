@@ -9,9 +9,9 @@ banco a cada request.
 """
 from datetime import datetime, timedelta, timezone
 
+import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
-import jwt
 from passlib.context import CryptContext
 from sqlalchemy.orm import Session
 

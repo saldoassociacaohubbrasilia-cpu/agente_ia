@@ -81,17 +81,17 @@ def chat_widget(
         if exc.escopo == "global":
             # cota do dia do assistente inteiro acabou: o widget mostra o botão do suporte
             logger.warning("Limite global diário do widget atingido")
-            raise HTTPException(status_code=503, detail="Assistente indisponível")
+            raise HTTPException(status_code=503, detail="Assistente indisponível") from None
         raise HTTPException(
             status_code=429,
             detail="Muitas mensagens seguidas",
             headers={"Retry-After": str(exc.tentar_em_segundos)},
-        )
+        ) from None
 
     try:
         resultado = responder(payload.mensagem.strip())
     except Exception:
         # não devolve detalhes do erro para o navegador
         logger.exception("Falha ao responder pelo widget")
-        raise HTTPException(status_code=503, detail="Assistente indisponível")
+        raise HTTPException(status_code=503, detail="Assistente indisponível") from None
     return WidgetChatResponse(**resultado)

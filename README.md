@@ -296,6 +296,36 @@ frontend hospedado (senão o link do e-mail aponta pro `localhost`).
   https://openai.com/api/pricing e configure um limite mensal de gasto
   no painel da OpenAI.
 
+## Verificação automática (GitHub Actions)
+
+A cada envio de código, o GitHub roda `.github/workflows/ci.yml`:
+
+| Verificação | Ferramenta | O que barra |
+| --- | --- | --- |
+| Testes | pytest + pytest-cov | teste falhando ou cobertura abaixo de 75% |
+| Configuração | `scripts/verificar_config.py` | variável da API faltando no `.env.example` ou chave real nele |
+| Estilo e erros | ruff | variável não usada, import errado, armadilhas comuns |
+| Segurança do código | bandit | padrões inseguros (senha fixa no código, SQL montado na mão etc.) |
+| Bibliotecas | pip-audit | biblioteca com falha de segurança conhecida |
+| Chaves vazadas | gitleaks | chave ou senha em qualquer commit, inclusive antigos |
+| Docker | docker build | Dockerfile que não monta |
+
+Não usa nenhuma chave de verdade e não faz deploy (o Dokploy publica a partir da `main`).
+
+Para rodar as mesmas verificações no seu computador:
+
+```
+cd "C:\Users\Cliente\Desktop\teacher_ai_agent"
+.venv\Scripts\activate
+pip install -r requirements-dev.txt
+pytest --cov
+ruff check .
+bandit -c pyproject.toml -r app scripts
+pip-audit -r requirements.txt
+```
+
+Opcional: `pre-commit install` faz o ruff e o gitleaks rodarem antes de cada commit.
+
 ## Segurança — pontos de atenção
 
 - O Qdrant fica exposto na internet (necessário, ver passo 3 acima) —

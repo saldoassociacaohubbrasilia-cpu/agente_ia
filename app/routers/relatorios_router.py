@@ -35,4 +35,7 @@ async def upload_planilha(
     db.add(planilha)
     db.commit()
     db.refresh(planilha)
-    return {"mensagem": f"Planilha '{arquivo.filename}' recebida e será usada nos próximos relatórios.", "id": planilha.id}
+    return {
+        "mensagem": f"Planilha '{arquivo.filename}' recebida e será usada nos próximos relatórios.",
+        "id": planilha.id,
+    }

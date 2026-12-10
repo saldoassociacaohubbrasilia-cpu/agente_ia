@@ -1,0 +1,96 @@
+# Verificação automática: roda a cada envio de código e em todo pull request.
+# Não faz deploy: quem publica é o Dokploy, a partir da branch main.
+# Não usa nenhuma chave de verdade: os testes simulam a IA e o Qdrant.
+name: Verificação
+
+on:
+  push:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  testes:
+    name: Testes e cobertura
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Testes (com cobertura mínima de 75%)
+        run: pytest --cov --cov-report=term
+      - name: Configuração documentada no .env.example
+        env:
+          SECRET_KEY: chave-de-teste-com-pelo-menos-32-caracteres
+          QDRANT_URL: http://localhost:6333
+          QDRANT_API_KEY: chave-de-teste
+          OPENAI_API_KEY: chave-de-teste
+          SMTP_HOST: smtp.invalido.teste
+          SMTP_USER: teste@teste.com
+          SMTP_PASSWORD: chave-de-teste
+          SMTP_FROM: teste@teste.com
+          SUPPORT_EMAIL_TO: suporte@teste.com
+        run: python scripts/verificar_config.py
+
+  qualidade:
+    name: Estilo e segurança do código
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install ruff==0.17.7 bandit==1.9.4
+      - name: Ruff (erros e estilo)
+        run: ruff check .
+      - name: Bandit (falhas de segurança no código)
+        run: bandit -c pyproject.toml -r app scripts
+
+  dependencias:
+    name: Bibliotecas com falhas conhecidas
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pip-audit==2.10.1
+      - name: pip-audit
+        run: pip-audit -r requirements.txt --progress-spinner off
+
+  segredos:
+    name: Chaves vazadas
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # histórico inteiro: uma chave apagada continua num commit antigo
+      - name: Gitleaks
+        run: |
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 \
+            git /repo --redact --no-banner -v
+
+  docker:
+    name: Imagem Docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Monta a imagem (a mesma que o Dokploy vai usar)
+        run: docker build -t assistente-saldo:ci .

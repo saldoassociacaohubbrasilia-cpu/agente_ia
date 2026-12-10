@@ -4,8 +4,8 @@ e-mail um link pro frontend redefinir, e troca a senha quando esse token
 volta válido. Reaproveita o mesmo SMTP já usado pra abertura de chamado
 (app/support/tickets.py).
 """
-import smtplib
 import secrets
+import smtplib
 from datetime import datetime, timedelta, timezone
 from email.mime.text import MIMEText
 

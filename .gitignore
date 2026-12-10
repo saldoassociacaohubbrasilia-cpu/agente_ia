@@ -6,3 +6,7 @@ __pycache__/
 qdrant_storage_local/
 documentos/*.pdf
 postgres_data_local/
+.coverage
+htmlcov/
+.pytest_cache/
+.ruff_cache/
