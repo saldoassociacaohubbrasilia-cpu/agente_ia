@@ -29,7 +29,7 @@ services:
     restart: unless-stopped
 
   qdrant:
-    image: qdrant/qdrant:v1.12.6
+    image: qdrant/qdrant:v1.15.1
     environment:
       QDRANT__SERVICE__API_KEY: chave-local-de-teste
     ports:

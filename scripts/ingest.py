@@ -20,8 +20,9 @@ from pathlib import Path
 
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 
-from langchain_community.document_loaders import PyPDFLoader  # noqa: E402
+from langchain_core.documents import Document  # noqa: E402
 from langchain_text_splitters import RecursiveCharacterTextSplitter  # noqa: E402
+from pypdf import PdfReader  # noqa: E402
 
 from app.config import get_settings  # noqa: E402
 from app.rag.vectorstore import ensure_collection, get_embeddings, get_qdrant_client, get_vectorstore  # noqa: E402
@@ -45,11 +46,19 @@ def carregar_pdfs(pasta: Path) -> list:
 
     for pdf_path in pdfs:
         print(f"Lendo {pdf_path.name}...")
-        loader = PyPDFLoader(str(pdf_path))
-        paginas = loader.load()  # 1 Document por página, já com metadata["page"]
-        for pagina in paginas:
-            pagina.metadata["source"] = pdf_path.name  # nome curto, não o caminho inteiro
-        documentos.extend(paginas)
+        leitor = PdfReader(str(pdf_path))
+        for numero, pagina in enumerate(leitor.pages, start=1):
+            texto = pagina.extract_text() or ""
+            if not texto.strip():
+                continue  # página só com imagem: não tem texto para indexar
+            documentos.append(
+                Document(
+                    page_content=texto,
+                    # nome curto (não o caminho inteiro) e página contada a partir
+                    # de 1, igual ao leitor de PDF, para a citação bater
+                    metadata={"source": pdf_path.name, "page": numero},
+                )
+            )
     return documentos
 
 

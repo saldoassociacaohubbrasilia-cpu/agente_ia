@@ -1,21 +1,26 @@
-fastapi==0.115.6
-uvicorn[standard]==0.32.1
-python-dotenv==1.0.1
-pydantic==2.10.4
-pydantic-settings==2.7.0
-SQLAlchemy==2.0.36
-psycopg2-binary==2.9.10
-python-jose[cryptography]==3.3.0
-passlib[bcrypt]==1.7.4
-bcrypt==4.2.1
-python-multipart==0.0.19
-langchain==0.3.13
-langchain-openai==0.2.14
-langchain-qdrant==0.2.0
-langchain-community==0.3.13
-langchain-text-splitters==0.3.4
-qdrant-client==1.12.1
-pypdf==5.1.0
-httpx==0.28.1
-pandas
+# Versões fixas e conferidas com pip-audit (sem falhas conhecidas em 2026-12-10).
+# Para atualizar: instale as novas num ambiente separado, rode pytest e pip-audit.
+fastapi==0.167.0
+starlette==1.10.0
+uvicorn[standard]==0.56.0
+python-dotenv==1.2.4
+pydantic==2.14.4
+pydantic-settings==2.16.4
+SQLAlchemy==2.1.10
+psycopg2-binary==2.9.13
+PyJWT==2.15.1
+passlib[bcrypt]==1.9.6
+# bcrypt 5 é incompatível com passlib; manter na linha 4.x
+bcrypt==4.3.0
+python-multipart==0.0.34
+langchain-core==1.9.4
+langchain-openai==1.8.8
+langchain-qdrant==1.2.0
+langchain-text-splitters==1.2.0
+langsmith==0.16.12
+openai==3.66.0
+qdrant-client==1.15.1
+pypdf==7.3.1
+httpx==0.29.0
+pandas==3.1.2
 openpyxl==3.1.5

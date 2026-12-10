@@ -19,7 +19,11 @@ settings = get_settings()
 def _normalizar_url(url: str) -> str:
     # Alguns painéis entregam "postgres://", que o SQLAlchemy 2 não aceita.
     if url.startswith("postgres://"):
-        return "postgresql://" + url[len("postgres://") :]
+        url = "postgresql://" + url[len("postgres://") :]
+    # O SQLAlchemy 2.1 usa o driver psycopg (3) por padrão; o projeto usa o
+    # psycopg2 (psycopg2-binary no requirements). Deixa o driver explícito.
+    if url.startswith("postgresql://"):
+        url = "postgresql+psycopg2://" + url[len("postgresql://") :]
     return url
 
 

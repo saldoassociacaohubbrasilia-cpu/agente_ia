@@ -7,7 +7,7 @@ API no código — é assim que ela vaza pro GitHub sem querer.
 """
 from functools import lru_cache
 
-from pydantic import field_validator
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -24,7 +24,8 @@ class Settings(BaseSettings):
         return v.strip() if isinstance(v, str) else v
 
     # --- Autenticação ---
-    SECRET_KEY: str  # gere com: python -c "import secrets; print(secrets.token_hex(32))"
+    # gere com: python -c "import secrets; print(secrets.token_hex(32))"
+    SECRET_KEY: str = Field(..., min_length=32)
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 480  # 8h — dura um dia de trabalho do professor
 

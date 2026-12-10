@@ -11,7 +11,7 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
-from jose import JWTError, jwt
+import jwt
 from passlib.context import CryptContext
 from sqlalchemy.orm import Session
 
@@ -62,7 +62,7 @@ def get_current_teacher(token: str = Depends(oauth2_scheme), db: Session = Depen
         username: str | None = payload.get("sub")
         if username is None:
             raise CREDENTIALS_ERROR
-    except JWTError as exc:
+    except jwt.InvalidTokenError as exc:  # inclui token expirado e assinatura inválida
         raise CREDENTIALS_ERROR from exc
 
     teacher = db.query(Teacher).filter(Teacher.username == username).first()

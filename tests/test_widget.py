@@ -4,7 +4,7 @@ a rota /api/v1/widget/chat. Sem IA nem Qdrant de verdade.
 """
 import os
 
-os.environ.setdefault("SECRET_KEY", "chave-de-teste")
+os.environ.setdefault("SECRET_KEY", "chave-de-teste-com-pelo-menos-32-caracteres")
 os.environ.setdefault("DATABASE_URL", "sqlite:///./test_teachers.db")
 os.environ.setdefault("QDRANT_URL", "http://localhost:6333")
 os.environ.setdefault("QDRANT_API_KEY", "chave-de-teste")
