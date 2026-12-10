@@ -13,7 +13,7 @@ select = ["E", "F", "W", "I", "B"]
 
 [tool.ruff.lint.flake8-bugbear]
 # Depends(), File() etc. nos parâmetros é o jeito normal de escrever rotas no FastAPI
-extend-immutable-calls = ["fastapi.Depends", "fastapi.File", "fastapi.Form", "fastapi.Query"]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.File", "fastapi.Form", "fastapi.Header", "fastapi.Query"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

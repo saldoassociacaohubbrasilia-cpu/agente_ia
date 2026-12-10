@@ -17,6 +17,7 @@ from langchain_core.tools import tool
 from sqlalchemy.orm import Session
 
 from app.models import Teacher
+from app.rag.consumo import registrar_consumo
 from app.rag.llm import novo_modelo_chat
 from app.rag.prompts import MARCADOR_SUPORTE, SYSTEM_PROMPT, WIDGET_SYSTEM_PROMPT
 from app.rag.relatorios import gerar_relatorio_turma
@@ -101,10 +102,13 @@ def answer_question(question: str, teacher: Teacher, db: Session) -> dict:
         ),
     ]
 
+    respostas_llm = []  # para somar os tokens de todas as rodadas
     for _ in range(MAX_RODADAS_DE_FERRAMENTA):
         resposta = llm_com_ferramentas.invoke(mensagens)
+        respostas_llm.append(resposta)
 
         if not resposta.tool_calls:
+            registrar_consumo("professor", respostas_llm)
             return {
                 "resposta": resposta.content,
                 "fontes": _format_fontes(docs),
@@ -119,6 +123,7 @@ def answer_question(question: str, teacher: Teacher, db: Session) -> dict:
     # estourou o limite de rodadas sem chegar numa resposta final em texto —
     # não deveria acontecer, mas se acontecer, força uma resposta final.
     resposta_final = llm.invoke(mensagens)
+    registrar_consumo("professor", [*respostas_llm, resposta_final])
     return {
         "resposta": resposta_final.content,
         "fontes": _format_fontes(docs),
@@ -160,6 +165,7 @@ def responder_widget(pergunta: str) -> dict:
             ),
         ]
     )
+    registrar_consumo("widget", [resposta])
     texto = _texto_da_resposta(resposta.content).strip()
 
     precisa_suporte = MARCADOR_SUPORTE in texto or not docs

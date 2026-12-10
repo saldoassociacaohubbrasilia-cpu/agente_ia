@@ -23,6 +23,12 @@ class Settings(BaseSettings):
         # quebrar a conexão. Tira isso de toda variável de ambiente lida.
         return v.strip() if isinstance(v, str) else v
 
+    @field_validator("ADMIN_API_KEY", mode="before")
+    @classmethod
+    def _admin_vazia_desliga(cls, v):
+        # "ADMIN_API_KEY=" vazio no .env significa "rota desligada", não erro
+        return v or None
+
     # --- Autenticação ---
     # gere com: python -c "import secrets; print(secrets.token_hex(32))"
     SECRET_KEY: str = Field(..., min_length=32)
@@ -47,6 +53,15 @@ class Settings(BaseSettings):
     OPENAI_CHAT_MODEL: str = "gpt-6-luna"
     OPENAI_EMBEDDING_MODEL: str = "text-embedding-3-small"
     OPENAI_TIMEOUT_SEGUNDOS: float = 30
+    # Preço por milhão de tokens, só para estimar o gasto (app/rag/consumo.py).
+    # Confira em openai.com/api/pricing quando trocar de modelo.
+    OPENAI_PRECO_ENTRADA_USD_POR_MILHAO: float = 0.10
+    OPENAI_PRECO_SAIDA_USD_POR_MILHAO: float = 0.50
+
+    # --- Administração ---
+    # Chave para GET /api/v1/admin/consumo (cabeçalho X-Admin-Key). Sem ela,
+    # a rota não existe. Gere com: python -c "import secrets; print(secrets.token_hex(32))"
+    ADMIN_API_KEY: str | None = Field(default=None, min_length=32)
 
     # --- CORS: de onde o frontend (ex: GitHub Pages) pode chamar a API ---
     CORS_ORIGINS: str = "http://localhost:5500"  # separe por vírgula se tiver mais de uma origem

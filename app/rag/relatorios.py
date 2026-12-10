@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.models import Planilha, Teacher
+from app.rag.consumo import registrar_consumo
 from app.rag.llm import novo_modelo_chat
 
 settings = get_settings()
@@ -116,4 +117,5 @@ def gerar_relatorio_turma(db: Session, teacher: Teacher) -> str:
         ),
     ]
     resposta = llm.invoke(mensagens)
+    registrar_consumo("relatorio", [resposta])
     return resposta.content

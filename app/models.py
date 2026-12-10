@@ -6,7 +6,7 @@ na AWS. Aqui é só o que o próprio agente precisa pra funcionar no dia a dia.
 """
 from datetime import datetime, timezone
 
-from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, LargeBinary, String, Text
+from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Integer, LargeBinary, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -100,3 +100,24 @@ class PasswordResetToken(Base):
     token: Mapped[str] = mapped_column(String(64), unique=True, index=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc))
+
+
+class ConsumoIA(Base):
+    """
+    Uma resposta gerada pela IA: só números, para acompanhar o gasto.
+
+    De propósito NÃO guarda o texto da pergunta nem da resposta, nem quem
+    perguntou (LGPD). O custo é calculado na hora com o preço configurado
+    (OPENAI_PRECO_*), então mudanças de preço não alteram o histórico.
+    """
+
+    __tablename__ = "consumo_ia"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc), index=True)
+    origem: Mapped[str] = mapped_column(String(20))  # widget / professor / relatorio
+    modelo: Mapped[str] = mapped_column(String(80))
+    chamadas: Mapped[int] = mapped_column(Integer)  # vezes que o modelo foi chamado para essa resposta
+    tokens_entrada: Mapped[int] = mapped_column(Integer)
+    tokens_saida: Mapped[int] = mapped_column(Integer)
+    custo_usd: Mapped[float] = mapped_column(Float)
