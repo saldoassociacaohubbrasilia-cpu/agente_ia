@@ -5,6 +5,7 @@ Tudo que muda entre "rodando no seu PC" e "rodando em produção" mora aqui,
 lido a partir de variáveis de ambiente (.env). Nunca hardcode uma chave de
 API no código — é assim que ela vaza pro GitHub sem querer.
 """
+import re
 from functools import lru_cache
 
 from pydantic import Field, field_validator
@@ -22,6 +23,21 @@ class Settings(BaseSettings):
         # — o suficiente pra virar "postgres\n" em vez de "postgres" e
         # quebrar a conexão. Tira isso de toda variável de ambiente lida.
         return v.strip() if isinstance(v, str) else v
+
+    @field_validator("CORS_ORIGINS")
+    @classmethod
+    def _validar_cors(cls, v: str) -> str:
+        for origem in (o.strip() for o in v.split(",") if o.strip()):
+            if origem == "*":
+                raise ValueError('CORS_ORIGINS não pode ser "*" (liberaria qualquer site)')
+            local = re.fullmatch(r"http://(localhost|127\.0\.0\.1)(:\d+)?", origem)
+            seguro = re.fullmatch(r"https://[A-Za-z0-9.-]+(:\d+)?", origem)
+            if not (local or seguro):
+                raise ValueError(
+                    f"Origem inválida em CORS_ORIGINS: {origem!r}. Use https://dominio "
+                    "(sem barra no fim nem caminho) ou http://localhost:PORTA"
+                )
+        return v
 
     @field_validator("ADMIN_API_KEY", mode="before")
     @classmethod
@@ -63,8 +79,11 @@ class Settings(BaseSettings):
     # a rota não existe. Gere com: python -c "import secrets; print(secrets.token_hex(32))"
     ADMIN_API_KEY: str | None = Field(default=None, min_length=32)
 
-    # --- CORS: de onde o frontend (ex: GitHub Pages) pode chamar a API ---
-    CORS_ORIGINS: str = "http://localhost:5500"  # separe por vírgula se tiver mais de uma origem
+    # --- CORS: quais sites podem chamar a API pelo navegador ---
+    # Separe por vírgula. Em produção: só https (ex: https://saldo.ludos.pro).
+    # http só é aceito para localhost/127.0.0.1 (testes no seu computador).
+    # "*" (qualquer site) é recusado de propósito.
+    CORS_ORIGINS: str = "http://localhost:5500"
 
     # --- Frontend: usado só pra montar o link de redefinição de senha no e-mail ---
     FRONTEND_URL: str = "http://localhost:5173"

@@ -27,12 +27,17 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+# Só os sites de CORS_ORIGINS podem chamar a API pelo navegador. Nenhum
+# frontend usa cookie (o token vai no cabeçalho Authorization), então
+# credenciais ficam desligadas. Métodos e cabeçalhos: só os que são usados.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins_list,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type", "Authorization"],
+    expose_headers=["Retry-After"],
+    max_age=600,
 )
 
 
